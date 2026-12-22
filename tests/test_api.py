@@ -63,3 +63,35 @@ def test_invalid_inputs_return_422(client):
 def test_static_pages_available(client):
     for path in ('/','/entrar','/cadastrar','/painel','/privacidade','/assets/style.css'):
         assert client.get(path).status_code == 200
+
+def test_company_data_is_isolated_and_foreign_resources_rejected(client):
+    first_branch = register(client)
+    product = client.post('/api/products', json={'name':'Produto privado','sku':'PRIVADO','branch_id':first_branch,'initial_quantity':4,'price':10}).json()['id']
+    client.post('/api/auth/logout')
+    other = client.post('/api/auth/register', json={'company':'Outra Empresa','name':'Outra Pessoa','email':'outra@example.com','password':'outra-senha-segura'})
+    assert other.status_code == 200
+    second_branch = client.get('/api/me').json()['branches'][0]['id']
+    assert client.get('/api/products').json() == []
+    assert client.put(f'/api/products/{product}',json={'price':1}).status_code == 404
+    assert client.post('/api/stock',json={'product_id':product,'branch_id':second_branch,'delta':1}).status_code == 404
+    assert client.post('/api/sales',json={'branch_id':first_branch,'payment':'Pix','items':[{'product_id':product,'quantity':1}]}).status_code == 404
+    assert client.get('/api/sales').json() == []
+
+
+def test_failed_multi_item_sale_does_not_change_stock_or_finances(client):
+    branch = register(client)
+    a = client.post('/api/products',json={'name':'Produto A','sku':'A','branch_id':branch,'initial_quantity':3,'price':10}).json()['id']
+    b = client.post('/api/products',json={'name':'Produto B','sku':'B','branch_id':branch,'initial_quantity':1,'price':5}).json()['id']
+    response = client.post('/api/sales',json={'branch_id':branch,'payment':'Pix','items':[{'product_id':a,'quantity':1},{'product_id':b,'quantity':2}]})
+    assert response.status_code == 409
+    quantities = {p['id']:p['quantity'] for p in client.get('/api/products').json()}
+    assert quantities == {a:3,b:1}
+    assert client.get('/api/sales').json() == []
+    assert client.get('/api/finance').json() == []
+
+
+def test_mutations_require_security_header(client):
+    register(client)
+    with TestClient(main.app) as untrusted:
+        response = untrusted.post('/api/auth/login',json={'email':'lucas@example.com','password':'senha-segura-123'})
+        assert response.status_code == 403
