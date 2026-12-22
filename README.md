@@ -1,127 +1,71 @@
-# Átrio ERP — Sistema de Gestão Empresarial
+# Átrio ERP
 
-**Uma plataforma de gestão empresarial moderna, desenvolvida com Python, FastAPI, JavaScript, HTML, CSS e banco de dados SQL.**
+Sistema de gestão empresarial em desenvolvimento, construído com Python, FastAPI, SQLAlchemy, SQLite e uma interface web em HTML, CSS e JavaScript. Esta versão é destinada a estudos e demonstração; ainda não está pronta para uso comercial.
 
-O **Átrio ERP** é um sistema de gestão empresarial desenvolvido para centralizar e organizar operações de pequenas e médias empresas em uma única plataforma.
+## Demonstração online
 
-O projeto apresenta uma interface moderna, responsiva e intuitiva, com módulos integrados para gerenciamento de produtos, estoque, vendas, clientes, fornecedores, finanças e processos administrativos.
+[Experimente a demonstração do Átrio ERP](https://lucasr-creator.github.io/-trio-ERP/). Os dados são fictícios e ficam apenas no navegador. A demonstração não utiliza a API ou banco de dados do sistema completo.
 
-## 🚀 Funcionalidades
+## O que esta versão oferece
 
-- **Dashboard:** indicadores empresariais, gráficos e visão geral das operações.
-- **Gestão de produtos:** cadastro, edição, consulta e organização de produtos.
-- **Controle de estoque:** acompanhamento das quantidades disponíveis, estoque mínimo e movimentações.
-- **Vendas e pedidos:** registro de vendas, seleção de produtos e atualização do estoque.
-- **Gestão financeira:** controle de receitas, despesas e movimentações financeiras.
-- **Clientes e fornecedores:** cadastro e gerenciamento de informações comerciais.
-- **Gestão de filiais:** organização de diferentes unidades empresariais.
-- **Funcionários e serviços:** gerenciamento de registros administrativos.
-- **Relatórios:** acompanhamento de indicadores e exportação de informações.
-- **Autenticação:** cadastro de empresas, login e controle de sessões.
-- **Notas fiscais:** registro de informações fiscais, sem transmissão oficial aos órgãos competentes.
+- Cadastro de empresas e autenticação com senhas protegidas por Argon2.
+- Painel com indicadores e atividades recentes.
+- Cadastro de produtos, movimentação de estoque e registro de vendas com um produto por venda na interface.
+- Lançamentos financeiros e cadastro de clientes e fornecedores.
+- API com rotas adicionais para filiais, relatórios e outros registros. Algumas dessas rotas ainda não possuem telas nesta nova interface.
 
-## 🛠️ Tecnologias utilizadas
+A interface foi recriada porque os arquivos originais não estavam no repositório. O módulo fiscal registra informações, mas não emite nem transmite notas fiscais oficiais.
 
-| Tecnologia | Finalidade |
-|---|---|
-| Python | Desenvolvimento backend |
-| FastAPI | Construção da API |
-| JavaScript | Interatividade e funcionalidades |
-| HTML5 | Estrutura das páginas |
-| CSS3 | Estilização responsiva |
-| SQLite | Armazenamento local de dados |
-| SQLAlchemy | Integração com banco de dados |
-| Uvicorn | Execução do servidor |
-| Argon2 | Proteção das senhas |
+## Executar no Windows
 
-## 💻 Como executar o projeto
+Instale Python 3.11 ou superior e Git. No terminal:
 
-### Pré-requisitos
-
-- Python 3.11 ou superior
-- Visual Studio Code ou outro editor
-- Navegador atualizado
-- Git (opcional)
-
-### Instalação
-
-**1. Clone o repositório:**
-
-```bash
-git clone https://github.com/SEU-USUARIO/atrio-erp.git
-```
-
-Substitua `SEU-USUARIO` pelo seu usuário do GitHub.
-
-**2. Acesse a pasta do projeto:**
-
-```bash
+```powershell
+git clone https://github.com/LucasR-creator/-trio-ERP.git atrio-erp
 cd atrio-erp
+.\iniciar_windows.bat
 ```
 
-**3. Execute o inicializador no Windows:**
+Ou execute manualmente:
 
-```cmd
-iniciar_windows.bat
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload
 ```
 
-O inicializador prepara o ambiente Python e instala as dependências necessárias.
+Abra http://127.0.0.1:8000. Para o painel, crie uma conta e entre em http://127.0.0.1:8000/painel. A documentação da API fica em http://127.0.0.1:8000/docs fora do ambiente de produção.
 
-**4. Abra o sistema no navegador:**
+No Linux ou macOS, ative o ambiente com `source .venv/bin/activate` e execute os demais comandos equivalentes.
 
-- Site: http://127.0.0.1:8000
-- Painel administrativo: http://127.0.0.1:8000/painel
-- Documentação da API: http://127.0.0.1:8000/docs
+## Testes
 
-## 🔐 Segurança e armazenamento
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
 
-O sistema possui autenticação de usuários, proteção de senhas e persistência dos dados empresariais em banco de dados.
+Os testes usam um banco SQLite temporário e verificam autenticação, limite de tentativas, validação, estoque, vendas e acesso às páginas.
 
-Também foi desenvolvido um mecanismo de backup para criar cópias de segurança do banco SQLite, com possibilidade de integração a pastas sincronizadas com serviços de armazenamento em nuvem.
+## Segurança e limitações
 
-**Importante:** bancos de dados reais, credenciais, tokens e backups privados não devem ser publicados no GitHub.
+O limite de login permite cinco tentativas por endereço de rede a cada 15 minutos, incluindo tentativas bem-sucedidas. É armazenado na memória do processo e reinicia com o servidor; não é compartilhado entre múltiplos processos. Antes de implantar publicamente, implemente limitação compartilhada com configuração adequada de proxy, além de HTTPS, controle de permissões e auditoria de segurança.
 
-## 📊 Objetivos do projeto
+Não publique bancos reais, credenciais, tokens ou backups. SQLite é adequado para desenvolvimento; concorrência, transações e a integridade do estoque precisam de testes adicionais antes de uso em produção. Informações de ambiente de exemplo ficam em `.env.example`.
 
-Este projeto foi desenvolvido para aplicar conhecimentos de:
+## Estrutura
 
-- Desenvolvimento Full Stack
-- APIs REST
-- Programação orientada a objetos
-- Banco de dados e SQL
-- Autenticação e segurança
-- Regras de negócio empresariais
-- Desenvolvimento de interfaces responsivas
-- Integração entre frontend e backend
-- Testes e manutenção de software
+- `main.py`: API e modelos de dados.
+- `static/`: páginas e recursos da interface.
+- `tests/`: testes automatizados da API.
+- `backup_automatico.py`: utilitário de backup.
+- `Dockerfile` e `docker-compose.yml`: configuração de contêiner.
 
-## 🔮 Próximas melhorias
+## Capturas de tela
 
-- Integração para emissão oficial de notas fiscais.
-- Autenticação em dois fatores.
-- Ampliação dos relatórios gerenciais.
-- Integração com meios de pagamento.
-- Melhorias na segurança e no controle de permissões.
-- Hospedagem em nuvem.
-- Testes automatizados adicionais.
-- Monitoramento e backups externos automatizados.
+A interface foi recriada nesta versão. Adicione capturas reais da página inicial e do painel após executar a aplicação; elas ainda não foram incluídas nesta entrega.
 
-## 📌 Status do projeto
+## Autor
 
-**Em desenvolvimento — versão funcional para estudos e demonstração.**
-
-O Átrio ERP é um projeto de portfólio. Algumas funcionalidades empresariais ainda precisam de integrações, testes e validações adicionais antes de uma utilização comercial.
-
-## 👨‍💻 Desenvolvedor
-
-**Lucas Rocha da Cruz**
-
-Estudante de Análise e Desenvolvimento de Sistemas (ADS) na Estácio.
-
-Interesses profissionais: desenvolvimento de software, Python, banco de dados, desenvolvimento web e cibersegurança.
-
-**GitHub:** https://github.com/LucasR-creator
-
----
-
-**Átrio ERP — Tecnologia e organização para uma gestão empresarial mais eficiente.**
+Lucas Rocha da Cruz — [LucasR-creator](https://github.com/LucasR-creator).
