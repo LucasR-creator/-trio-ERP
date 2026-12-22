@@ -56,15 +56,31 @@ Não publique bancos reais, credenciais, tokens ou backups. SQLite é adequado p
 
 ## Estrutura
 
-- `main.py`: API e modelos de dados.
+- `main.py`: rotas da API e regras de negócio.
+- `models.py`: modelos e tabelas do banco de dados.
+- `schemas.py`: validação dos dados recebidos pela API.
 - `static/`: páginas e recursos da interface.
 - `tests/`: testes automatizados da API.
 - `backup_automatico.py`: utilitário de backup.
 - `Dockerfile` e `docker-compose.yml`: configuração de contêiner.
 
-## Capturas de tela
+## Arquitetura
 
-A interface foi recriada nesta versão. Adicione capturas reais da página inicial e do painel após executar a aplicação; elas ainda não foram incluídas nesta entrega.
+O navegador carrega a interface em `static/`, que conversa com as rotas da API FastAPI. Os modelos de entrada validam as requisições; o SQLAlchemy usa os modelos de banco para persistir os dados. A demonstração online é estática e usa dados locais fictícios.
+
+```mermaid
+flowchart LR
+    A[Interface web] --> B[API FastAPI]
+    B --> C[Validação Pydantic]
+    B --> D[SQLAlchemy]
+    D --> E[Banco de dados]
+```
+
+## Interface
+
+Painel da demonstração online com dados fictícios:
+
+![Painel da demonstração Átrio ERP](painel-demo.jpg)
 
 ## Autor
 

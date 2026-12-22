@@ -20,6 +20,9 @@ from sqlalchemy import (create_engine, ForeignKey, String, Integer, DateTime, Bo
                         select, func, desc, and_)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session, sessionmaker
 
+from models import Base, Company, User, WebSession, Branch, Product, Stock, StockMove, Customer, Supplier, Sale, SaleItem, FinanceEntry, Activity, Record, Inquiry
+from schemas import RegisterIn, LoginIn, ContactIn, CompanyUpdate, BranchCreate, ProductCreate, ProductUpdate, StockRequest, ContactUpdate, FinanceRequest, RecordRequest, BasicContact, SaleItemRequest, SaleRequest
+
 ROOT = Path(__file__).resolve().parent
 DB_URL = os.getenv('DATABASE_URL', 'sqlite:///' + str(ROOT / 'data' / 'atrio.db'))
 if DB_URL.startswith('sqlite:'):
@@ -28,141 +31,6 @@ engine = create_engine(DB_URL, connect_args={'check_same_thread': False} if DB_U
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
 
-class Base(DeclarativeBase): pass
-class Company(Base):
-    __tablename__='companies'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str]=mapped_column(String(120))
-    tax_id: Mapped[str]=mapped_column(String(32), default='')
-    industry: Mapped[str]=mapped_column(String(60), default='Comércio')
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True), default=lambda:datetime.now(timezone.utc))
-class User(Base):
-    __tablename__='users'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    name: Mapped[str]=mapped_column(String(100))
-    email: Mapped[str]=mapped_column(String(250),unique=True,index=True)
-    password_hash: Mapped[str]=mapped_column(String(255))
-    role: Mapped[str]=mapped_column(String(20), default='owner')
-    active: Mapped[bool]=mapped_column(Boolean, default=True)
-class WebSession(Base):
-    __tablename__='sessions'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey('users.id'),index=True)
-    token_hash: Mapped[str]=mapped_column(String(64), unique=True, index=True)
-    expires_at: Mapped[datetime]=mapped_column(DateTime(timezone=True))
-class Branch(Base):
-    __tablename__='branches'
-    __table_args__=(UniqueConstraint('company_id','name'),)
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    name: Mapped[str]=mapped_column(String(100))
-    city: Mapped[str]=mapped_column(String(100),default='')
-class Product(Base):
-    __tablename__='products'
-    __table_args__=(UniqueConstraint('company_id','sku'),)
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    name: Mapped[str]=mapped_column(String(160))
-    sku: Mapped[str]=mapped_column(String(60))
-    category: Mapped[str]=mapped_column(String(80),default='Geral')
-    brand: Mapped[str]=mapped_column(String(80),default='')
-    barcode: Mapped[str]=mapped_column(String(80),default='')
-    cost_cents: Mapped[int]=mapped_column(Integer,default=0)
-    price_cents: Mapped[int]=mapped_column(Integer,default=0)
-    minimum: Mapped[int]=mapped_column(Integer,default=0)
-    active: Mapped[bool]=mapped_column(Boolean,default=True)
-class Stock(Base):
-    __tablename__='stocks'
-    __table_args__=(UniqueConstraint('product_id','branch_id'),)
-    id: Mapped[int]=mapped_column(primary_key=True)
-    product_id: Mapped[int]=mapped_column(ForeignKey('products.id'),index=True)
-    branch_id: Mapped[int]=mapped_column(ForeignKey('branches.id'),index=True)
-    quantity: Mapped[int]=mapped_column(Integer,default=0)
-class StockMove(Base):
-    __tablename__='stock_moves'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    branch_id: Mapped[int]=mapped_column(Integer)
-    product_id: Mapped[int]=mapped_column(Integer)
-    delta: Mapped[int]=mapped_column(Integer)
-    reason: Mapped[str]=mapped_column(String(30))
-    note: Mapped[str]=mapped_column(String(255), default='')
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
-class Customer(Base):
-    __tablename__='customers'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    name: Mapped[str]=mapped_column(String(160))
-    tax_id: Mapped[str]=mapped_column(String(32),default='')
-    email: Mapped[str]=mapped_column(String(250),default='')
-    phone: Mapped[str]=mapped_column(String(40),default='')
-    kind: Mapped[str]=mapped_column(String(20),default='Pessoa física')
-    status: Mapped[str]=mapped_column(String(20),default='Ativo')
-class Supplier(Base):
-    __tablename__='suppliers'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    name: Mapped[str]=mapped_column(String(160))
-    tax_id: Mapped[str]=mapped_column(String(32),default='')
-    email: Mapped[str]=mapped_column(String(250),default='')
-    phone: Mapped[str]=mapped_column(String(40),default='')
-    category: Mapped[str]=mapped_column(String(80),default='Geral')
-class Sale(Base):
-    __tablename__='sales'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    branch_id: Mapped[int]=mapped_column(Integer)
-    customer_id: Mapped[int|None]=mapped_column(Integer,nullable=True)
-    payment: Mapped[str]=mapped_column(String(50))
-    total_cents: Mapped[int]=mapped_column(Integer)
-    cost_cents: Mapped[int]=mapped_column(Integer)
-    status: Mapped[str]=mapped_column(String(30),default='Concluída')
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
-class SaleItem(Base):
-    __tablename__='sale_items'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    sale_id: Mapped[int]=mapped_column(ForeignKey('sales.id'),index=True)
-    product_id: Mapped[int]=mapped_column(Integer)
-    title: Mapped[str]=mapped_column(String(160))
-    quantity: Mapped[int]=mapped_column(Integer)
-    price_cents: Mapped[int]=mapped_column(Integer)
-    cost_cents: Mapped[int]=mapped_column(Integer)
-class FinanceEntry(Base):
-    __tablename__='finance_entries'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    branch_id: Mapped[int]=mapped_column(Integer)
-    direction: Mapped[str]=mapped_column(String(12))
-    description: Mapped[str]=mapped_column(String(180))
-    category: Mapped[str]=mapped_column(String(80),default='Geral')
-    amount_cents: Mapped[int]=mapped_column(Integer)
-    status: Mapped[str]=mapped_column(String(20),default='Pago')
-    due_date: Mapped[str]=mapped_column(String(10),default='')
-    origin: Mapped[str]=mapped_column(String(20),default='manual')
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
-class Activity(Base):
-    __tablename__='activities'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    user_id: Mapped[int]=mapped_column(Integer)
-    action: Mapped[str]=mapped_column(String(90))
-    detail: Mapped[str]=mapped_column(String(255))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
-class Record(Base):
-    __tablename__='records'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    company_id: Mapped[int]=mapped_column(ForeignKey('companies.id'),index=True)
-    kind: Mapped[str]=mapped_column(String(40),index=True)
-    payload: Mapped[str]=mapped_column(Text)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
-class Inquiry(Base):
-    __tablename__='inquiries'
-    id: Mapped[int]=mapped_column(primary_key=True)
-    name: Mapped[str]=mapped_column(String(100))
-    email: Mapped[str]=mapped_column(String(250))
-    message: Mapped[str]=mapped_column(String(2000))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
 
 Base.metadata.create_all(engine)
 app=FastAPI(title='Átrio ERP', docs_url=None if os.getenv('APP_ENV')=='production' else '/docs', redoc_url=None)
@@ -200,79 +68,8 @@ def panel():return FileResponse(ROOT/'static'/'painel.html')
 @app.get('/privacidade')
 def privacy():return FileResponse(ROOT/'static'/'privacidade.html')
 
-class RegisterIn(BaseModel):
-    company: str=Field(min_length=2,max_length=120)
-    name: str=Field(min_length=2,max_length=100)
-    email: EmailStr
-    password: str=Field(min_length=12,max_length=128)
-class LoginIn(BaseModel):
-    email: EmailStr
-    password: str
-class ContactIn(BaseModel):
-    name:str=Field(min_length=2,max_length=100)
-    email:EmailStr
-    message:str=Field(min_length=5,max_length=2000)
-    website:str=''
 
 # Modelos para validar os dados antes de executar as regras de negócio.
-class CompanyUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=120)
-    tax_id: str | None = Field(default=None, max_length=32)
-    industry: str | None = Field(default=None, max_length=60)
-class BranchCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
-    city: str = Field(default='', max_length=100)
-class ProductCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=160)
-    sku: str = Field(min_length=1, max_length=60)
-    category: str = Field(default='Geral', max_length=80)
-    brand: str = Field(default='', max_length=80)
-    barcode: str = Field(default='', max_length=80)
-    cost: Decimal = Field(default=0, ge=0, le=999999999.99, allow_inf_nan=False)
-    price: Decimal = Field(default=0, ge=0, le=999999999.99, allow_inf_nan=False)
-    minimum: int = Field(default=0, ge=0, le=1000000)
-    initial_quantity: int = Field(default=0, ge=0, le=1000000)
-    branch_id: int | None = Field(default=None, gt=0)
-class ProductUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=160)
-    category: str | None = Field(default=None, max_length=80)
-    brand: str | None = Field(default=None, max_length=80)
-    barcode: str | None = Field(default=None, max_length=80)
-    cost: Decimal | None = Field(default=None, ge=0, le=999999999.99, allow_inf_nan=False)
-    price: Decimal | None = Field(default=None, ge=0, le=999999999.99, allow_inf_nan=False)
-    minimum: int | None = Field(default=None, ge=0, le=1000000)
-    active: bool | None = None
-class StockRequest(BaseModel):
-    product_id: int = Field(gt=0)
-    branch_id: int = Field(gt=0)
-    delta: int = Field(ge=-1000000, le=1000000)
-    note: str = Field(default='', max_length=255)
-class ContactUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=160)
-    tax_id: str | None = Field(default=None, max_length=32)
-    email: str | None = Field(default=None, max_length=250)
-    phone: str | None = Field(default=None, max_length=40)
-    kind: str | None = Field(default=None, max_length=20)
-    category: str | None = Field(default=None, max_length=80)
-    status: str | None = Field(default=None, max_length=20)
-class FinanceRequest(BaseModel):
-    direction: str
-    status: str = 'Pago'
-    amount: Decimal = Field(gt=0, le=999999999.99, allow_inf_nan=False)
-    description: str = Field(min_length=2, max_length=180)
-    branch_id: int = Field(gt=0)
-    category: str = Field(default='Geral', max_length=80)
-    due_date: str = Field(default='', max_length=10)
-class RecordRequest(BaseModel):
-    model_config = {'extra': 'allow'}
-    # Os campos aceitos dependem do tipo do registro e são filtrados na rota.
-    from pydantic import model_validator
-    @model_validator(mode='before')
-    @classmethod
-    def validate_fields(cls, value):
-        if not isinstance(value, dict) or any(not isinstance(v, (str, int, float)) or v is None for v in value.values()):
-            raise ValueError('Os campos devem conter texto ou números.')
-        return value
 
 # Limite local por endereço de rede: 5 tentativas em 15 minutos.
 # Para múltiplos processos ou servidores, use armazenamento compartilhado e proxy confiável.
@@ -469,13 +266,6 @@ def move_stock(data:StockRequest,user:User=Depends(current),db:Session=Depends(d
     log(db,user,'Estoque movimentado',f'{p.sku} · {delta:+d} unidades')
     db.commit();return {'quantity':s.quantity}
 
-class BasicContact(BaseModel):
-    name:str=Field(min_length=2,max_length=160)
-    tax_id:str=Field(default='',max_length=32)
-    email:str=Field(default='',max_length=250)
-    phone:str=Field(default='',max_length=40)
-    kind:str=Field(default='Pessoa física',max_length=30)
-    category:str=Field(default='Geral',max_length=80)
 @app.get('/api/contacts/{typ}')
 def list_contacts(typ:str,user:User=Depends(current),db:Session=Depends(db_session)):
     if typ not in ('customers','suppliers'):raise HTTPException(404)
@@ -500,15 +290,7 @@ def edit_contact(typ:str,rid:int,data:ContactUpdate,user:User=Depends(current),d
         if key in data and hasattr(obj,key):setattr(obj,key,str(data[key])[:cap])
     log(db,user,'Cadastro atualizado',obj.name);db.commit();return {'ok':True}
 
-class SaleItemRequest(BaseModel):
-    product_id: int = Field(gt=0)
-    quantity: int = Field(gt=0, le=100000)
 
-class SaleRequest(BaseModel):
-    branch_id:int
-    customer_id:int|None=None
-    payment:str=Field(max_length=50)
-    items:list[SaleItemRequest]=Field(min_length=1,max_length=100)
 @app.get('/api/sales')
 def sales(user:User=Depends(current),db:Session=Depends(db_session)):
     rows=db.scalars(select(Sale).where(Sale.company_id==user.company_id).order_by(desc(Sale.id)).limit(300)).all()
